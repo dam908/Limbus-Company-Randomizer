@@ -67,8 +67,6 @@ RandomizerLimbusCompany/
 - Card images are loaded from the public Limbus Company wiki
 
 ### Credits
-
-- **Game:** Limbus Company by [Project Moon](https://projectmoon.studio)
 - **Identity images & frame:** [limbuscompany.wiki.gg](https://limbuscompany.wiki.gg)
 
 ---
@@ -127,6 +125,4 @@ RandomizerLimbusCompany/
 - Изображения карточек загружаются с публичной вики Limbus Company
 
 ### Авторство
-
-- **Игра:** Limbus Company от [Project Moon](https://projectmoon.studio)
 - **Изображения и рамка:** [limbuscompany.wiki.gg](https://limbuscompany.wiki.gg)
