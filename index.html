@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Limbus Company — Identity Randomizer</title>
+<style>
+:root {
+  --gold: #c9a227;
+  --gold-light: #f0c040;
+  --gold-dim: rgba(201,162,39,0.4);
+  --red-dark: #5a0000;
+  --bg: #0d0b09;
+  --card-w: 210px;
+  --card-h: 280px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(90,0,0,0.3) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(20,10,0,0.8) 0%, transparent 70%);
+  color: #fff;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── HEADER ── */
+.header {
+  text-align: center;
+  padding: 28px 20px 16px;
+  width: 100%;
+}
+.header h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffe680 0%, #c9a227 45%, #7a5c0a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 18px rgba(201,162,39,0.35));
+}
+.header-sub {
+  font-size: 0.78rem;
+  letter-spacing: 5px;
+  color: rgba(201,162,39,0.5);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+.header-line {
+  width: 480px;
+  max-width: 90vw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 14px auto 0;
+}
+
+/* ── SLOTS AREA ── */
+.slots-wrap {
+  display: flex;
+  gap: 48px;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 24px 20px 10px;
+  flex-wrap: wrap;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: var(--card-w);
+}
+
+.slot-sinner {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--gold-light);
+  min-height: 1.6em;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(240,192,64,0.55);
+  transition: opacity 0.3s;
+}
+
+.slot-sinner.hidden { opacity: 0; }
+
+/* Card */
+/* Outer wrapper — sets card size, carries glow when revealed */
+.card-outer {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  transition: filter 0.5s;
+}
+
+.card-outer.revealed {
+  filter: drop-shadow(0 0 10px rgba(201,162,39,0.7))
+          drop-shadow(0 0 22px rgba(201,162,39,0.3));
+}
+
+/* Inner photo container — clips the character image */
+.card-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #120808;
+}
+
+.card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.card-img.visible { opacity: 1; }
+
+/* Frame surrounds the photo — extends 12 px outside card-outer on all sides */
+.card-frame {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.card-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #1c0e0e 0%, #0f0808 100%);
+  z-index: 1;
+  transition: opacity 0.3s;
+}
+
+.card-placeholder .mark {
+  font-size: 5rem;
+  font-weight: 900;
+  color: rgba(201,162,39,0.12);
+  line-height: 1;
+}
+
+.card-wrap.has-img .card-placeholder { opacity: 0; pointer-events: none; }
+
+/* Spin animation overlay */
+.card-spin-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(20,0,0,0.3) 0%, rgba(0,0,0,0) 100%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.card-wrap.spinning .card-spin-overlay { opacity: 1; }
+
+@keyframes shimmer {
+  0%   { transform: translateY(-100%) skewY(-8deg); }
+  100% { transform: translateY(300%) skewY(-8deg); }
+}
+
+.card-wrap.spinning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 20%,
+    rgba(201,162,39,0.08) 50%,
+    transparent 80%
+  );
+  animation: shimmer 0.28s linear infinite;
+  z-index: 4;
+  pointer-events: none;
+}
+
+@keyframes cardReveal {
+  0%   { opacity: 0; transform: scale(1.06) translateY(-6px); filter: brightness(1.4); }
+  60%  { opacity: 1; transform: scale(1.01) translateY(1px);  filter: brightness(1.1); }
+  100% { opacity: 1; transform: scale(1)   translateY(0);     filter: brightness(1); }
+}
+
+.card-img.reveal-anim { animation: cardReveal 0.55s ease forwards; }
+
+/* Identity name label */
+.slot-identity {
+  font-size: 0.78rem;
+  color: #c0b090;
+  text-align: center;
+  max-width: var(--card-w);
+  min-height: 2.8em;
+  line-height: 1.45;
+  transition: opacity 0.3s;
+}
+.slot-identity.hidden { opacity: 0; }
+
+/* ── CONTROLS ── */
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 36px;
+}
+
+.pool-info {
+  font-size: 0.72rem;
+  color: rgba(201,162,39,0.45);
+  letter-spacing: 1px;
+  min-height: 1.2em;
+}
+
+.btn-spin {
+  padding: 15px 70px;
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  color: #0a0800;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffe680 0%, #c9a227 40%, #8b6914 100%);
+  box-shadow: 0 4px 24px rgba(201,162,39,0.45), inset 0 1px rgba(255,255,255,0.25);
+  transition: transform 0.1s, box-shadow 0.25s, opacity 0.2s;
+}
+.btn-spin:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 36px rgba(201,162,39,0.65);
+}
+.btn-spin:active:not(:disabled) { transform: translateY(0); }
+.btn-spin:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-spin::before {
+  content: '';
+  position: absolute;
+  top: -100%; left: -60%;
+  width: 35%; height: 300%;
+  background: rgba(255,255,255,0.18);
+  transform: skewX(-20deg);
+  transition: left 0.5s;
+}
+.btn-spin:hover::before { left: 130%; }
+
+.btn-settings {
+  padding: 7px 22px;
+  font-size: 0.82rem;
+  letter-spacing: 1.5px;
+  background: transparent;
+  color: rgba(201,162,39,0.7);
+  border: 1px solid rgba(201,162,39,0.3);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-settings:hover {
+  color: var(--gold-light);
+  border-color: rgba(201,162,39,0.6);
+  background: rgba(201,162,39,0.07);
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: #150f07;
+  border: 1px solid rgba(201,162,39,0.25);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 960px;
+  padding: 28px 28px 24px;
+  margin: auto;
+  transform: translateY(20px);
+  transition: transform 0.3s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal-title {
+  text-align: center;
+  font-size: 1.15rem;
+  letter-spacing: 4px;
+  color: var(--gold-light);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.modal-desc {
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(200,180,140,0.55);
+  margin-bottom: 22px;
+  letter-spacing: 1px;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.sinner-block {
+  border: 1px solid rgba(201,162,39,0.15);
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: rgba(0,0,0,0.25);
+}
+
+.sinner-block-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(201,162,39,0.12);
+}
+
+.sinner-block-name {
+  flex: 1;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 1.5px;
+}
+
+.btn-block-all, .btn-unblock-all {
+  font-size: 0.68rem;
+  padding: 2px 9px;
+  border-radius: 3px;
+  cursor: pointer;
+  border: 1px solid;
+  background: transparent;
+  transition: background 0.15s;
+  letter-spacing: 0.5px;
+}
+.btn-block-all   { color: #ff7070; border-color: rgba(255,100,100,0.4); }
+.btn-block-all:hover { background: rgba(255,80,80,0.1); }
+.btn-unblock-all { color: #70ff99; border-color: rgba(100,255,150,0.4); }
+.btn-unblock-all:hover { background: rgba(80,255,120,0.08); }
+
+.id-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.id-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 5px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.id-item:hover { background: rgba(201,162,39,0.07); }
+
+.id-item input[type="checkbox"] {
+  width: 13px; height: 13px;
+  accent-color: var(--gold);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.id-item label {
+  font-size: 0.77rem;
+  color: #b8a880;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: color 0.15s;
+}
+
+.id-item.excluded label {
+  color: #555;
+  text-decoration: line-through;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(201,162,39,0.12);
+}
+
+.btn-modal-close {
+  padding: 10px 36px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #c9a227 0%, #8b6914 100%);
+  color: #0a0800;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.2s;
+}
+.btn-modal-close:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(201,162,39,0.4);
+}
+
+/* Notification */
+.notif {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: rgba(20,10,5,0.97);
+  border: 1px solid rgba(201,162,39,0.35);
+  border-radius: 4px;
+  padding: 10px 24px;
+  font-size: 0.82rem;
+  color: var(--gold);
+  letter-spacing: 1px;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  z-index: 300;
+  pointer-events: none;
+}
+.notif.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Responsive */
+@media (max-width: 750px) {
+  :root { --card-w: 165px; --card-h: 220px; }
+  .slots-wrap { gap: 30px; }
+  .header h1 { font-size: 1.9rem; letter-spacing: 3px; }
+  .btn-spin { font-size: 1.2rem; padding: 13px 50px; letter-spacing: 5px; }
+}
+@media (max-width: 560px) {
+  :root { --card-w: 130px; --card-h: 173px; }
+  .slots-wrap { gap: 22px; padding: 14px 10px 8px; }
+  .modal { padding: 16px; }
+  .modal-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<div class="header">
+  <h1>Limbus Company</h1>
+  <div class="header-sub">Identity Randomizer</div>
+  <div class="header-line"></div>
+</div>
+
+<!-- ── SLOTS ── -->
+<div class="slots-wrap" id="slotsWrap"></div>
+
+<!-- ── CONTROLS ── -->
+<div class="controls">
+  <div class="pool-info" id="poolInfo"></div>
+  <button class="btn-spin" id="btnSpin" onclick="doSpin()">SPIN</button>
+  <button class="btn-settings" onclick="openModal()">⚙ Настройки исключений</button>
+</div>
+
+<!-- ── MODAL ── -->
+<div class="modal-overlay" id="modalOverlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-title">Исключить Identity</div>
+    <div class="modal-desc">Снимите галочку — Identity не попадётся в рандомайзере</div>
+    <div class="modal-grid" id="modalGrid"></div>
+    <div class="modal-footer">
+      <button class="btn-modal-close" onclick="closeModal()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── NOTIFICATION ── -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ============================================================
+// DATA — 12 Sinners & all Identities (no "?" entries)
+// ============================================================
+const FRAME = "https://limbuscompany.wiki.gg/images/Uptie_4_Frame_000.png?7774fa=&format=original";
+
+const SINNERS = [
+  { id:"yi-sang", name:"Yi Sang", ids:[
+    { name:"LCB Sinner Yi Sang",                           img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Yi_Sang_Full.png?a14a64=&format=original" },
+    { name:"Seven Assoc. South Section 6 Yi Sang",         img:"https://limbuscompany.wiki.gg/images/Seven_Assoc._South_Section_6_Yi_Sang_Full.png?941636=&format=original" },
+    { name:"Molar Office Fixer Yi Sang",                   img:"https://limbuscompany.wiki.gg/images/Molar_Office_Fixer_Yi_Sang_Full.png?e12e78=&format=original" },
+    { name:"The Pequod First Mate Yi Sang",                img:"https://limbuscompany.wiki.gg/images/The_Pequod_First_Mate_Yi_Sang_Full.png?be1c80=&format=original" },
+    { name:"Dieci Assoc. South Section 4 Yi Sang",        img:"https://limbuscompany.wiki.gg/images/Dieci_Assoc._South_Section_4_Yi_Sang_Full_Uptied.png?2b6480=&format=original" },
+    { name:"LCE E.G.O::Lantern Yi Sang",                  img:"https://limbuscompany.wiki.gg/images/LCE_E.G.O_Lantern_Yi_Sang_Full_Uptied.png?e43e0a=&format=original" },
+    { name:"Blade Lineage Salsu Yi Sang",                  img:"https://limbuscompany.wiki.gg/images/Blade_Lineage_Salsu_Yi_Sang_Full.png?95e658=&format=original" },
+    { name:"Effloresced E.G.O::Spicebush Yi Sang",        img:"https://limbuscompany.wiki.gg/images/Effloresced_E.G.O_Spicebush_Yi_Sang_Full.png?6c7ced=&format=original" },
+    { name:"W Corp. L3 Cleanup Agent Yi Sang",            img:"https://limbuscompany.wiki.gg/images/W_Corp._L3_Cleanup_Agent_Yi_Sang_Full_Uptied.png?4585c0=&format=original" },
+    { name:"The Ring Pointillist Student Yi Sang",         img:"https://limbuscompany.wiki.gg/images/The_Ring_Pointillist_Student_Yi_Sang_Full.png?baba44=&format=original" },
+    { name:"Lobotomy E.G.O::Solemn Lament Yi Sang",       img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Solemn_Lament_Yi_Sang_Full_Uptied.png?741d31=&format=original" },
+    { name:"Liu Assoc. South Section 3 Yi Sang",          img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_3_Yi_Sang_Full.png?ff611d=&format=original" },
+    { name:"N Corp. E.G.O::Fell Bullet Yi Sang",          img:"https://limbuscompany.wiki.gg/images/N_Corp._E.G.O_Fell_Bullet_Yi_Sang_Full_Uptied.png?f377fb=&format=original" },
+    { name:"Heishou Pack - Wu Branch Adept Yi Sang",      img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Wu_Branch_Adept_Yi_Sang_Full_Uptied.png?1de9c5=&format=original" },
+    { name:"The House of Spiders: The Index Nursefather Yi Sang", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Index_Nursefather_Yi_Sang_Full_Uptied.png?839559=&format=original" },
+  ]},
+  { id:"faust", name:"Faust", ids:[
+    { name:"LCB Sinner Faust",                            img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Faust_Full.png?d965fe=&format=original" },
+    { name:"W Corp. L2 Cleanup Agent Faust",              img:"https://limbuscompany.wiki.gg/images/W_Corp._L2_Cleanup_Agent_Faust_Full_Uptied.png?d11058=&format=original" },
+    { name:"Lobotomy Corp. Remnant Faust",                img:"https://limbuscompany.wiki.gg/images/Lobotomy_Corp._Remnant_Faust_Full.png?146297=&format=original" },
+    { name:"Zwei Assoc. South Section 4 Faust",          img:"https://limbuscompany.wiki.gg/images/Zwei_Assoc._South_Section_4_Faust_Full_Uptied.png?63b288=&format=original" },
+    { name:"Wuthering Heights Butler Faust",              img:"https://limbuscompany.wiki.gg/images/Wuthering_Heights_Butler_Faust_Full_Uptied.png?64781f=&format=original" },
+    { name:"The One Who Grips Faust",                     img:"https://limbuscompany.wiki.gg/images/The_One_Who_Grips_Faust_Full_Uptied.png?b505cf=&format=original" },
+    { name:"Seven Assoc. South Section 4 Faust",         img:"https://limbuscompany.wiki.gg/images/Seven_Assoc._South_Section_4_Faust_Full_Uptied.png?bc6c1f=&format=original" },
+    { name:"Lobotomy E.G.O::Regret Faust",               img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Regret_Faust_Full_Uptied.png?3a93aa=&format=original" },
+    { name:"Blade Lineage Salsu Faust",                   img:"https://limbuscompany.wiki.gg/images/Blade_Lineage_Salsu_Faust_Full.png?6fdf67=&format=original" },
+    { name:"MultiCrack Office Rep Faust",                 img:"https://limbuscompany.wiki.gg/images/MultiCrack_Office_Rep_Faust_Full_Uptied.png?7b1ecd=&format=original" },
+    { name:"LCE E.G.O::Ardor Blossom Star Faust",        img:"https://limbuscompany.wiki.gg/images/LCE_E.G.O_Ardor_Blossom_Star_Faust_Full_Uptied.png?2a2f3d=&format=original" },
+    { name:"Heishou Pack - Mao Branch Adept Faust",      img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Mao_Branch_Adept_Faust_Full_Uptied.png?497787=&format=original" },
+    { name:"Shi Assoc. East Section 3 Faust",            img:"https://limbuscompany.wiki.gg/images/Shi_Assoc._East_Section_3_Faust_Full_Uptied.png?3cdcd6=&format=original" },
+    { name:"The Index Proselyte: Paper Slip Faust",       img:"https://limbuscompany.wiki.gg/images/The_Index_Proselyte_Paper_Slip_Faust_Full.png?e8cb3a=&format=original" },
+    { name:"The House of Spiders: The Ring Apprentice Faust", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Ring_Apprentice_Faust_Full.png?687633=&format=original" },
+  ]},
+  { id:"don-quixote", name:"Don Quixote", ids:[
+    { name:"LCB Sinner Don Quixote",                      img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Don_Quixote_Full.png?c2eb94=&format=original" },
+    { name:"Shi Assoc. South Section 5 Director Don Quixote", img:"https://limbuscompany.wiki.gg/images/Shi_Assoc._South_Section_5_Director_Don_Quixote_Full.png?322da4=&format=original" },
+    { name:"N Corp. Mittelhammer Don Quixote",            img:"https://limbuscompany.wiki.gg/images/N_Corp._Mittelhammer_Don_Quixote_Full.png?3e92ae=&format=original" },
+    { name:"Lobotomy E.G.O::Lantern Don Quixote",         img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Lantern_Don_Quixote_Full.png?3ad1ca=&format=original" },
+    { name:"Blade Lineage Salsu Don Quixote",             img:"https://limbuscompany.wiki.gg/images/Blade_Lineage_Salsu_Don_Quixote_Full_Uptied.png?29f402=&format=original" },
+    { name:"W Corp. L3 Cleanup Agent Don Quixote",       img:"https://limbuscompany.wiki.gg/images/W_Corp._L3_Cleanup_Agent_Don_Quixote_Full.png?4fcfbb=&format=original" },
+    { name:"Cinq Assoc. South Section 5 Director Don Quixote", img:"https://limbuscompany.wiki.gg/images/Cinq_Assoc._South_Section_5_Director_Don_Quixote_Full.png?37877f=&format=original" },
+    { name:"The Middle Little Sister Don Quixote",        img:"https://limbuscompany.wiki.gg/images/The_Middle_Little_Sister_Don_Quixote_Full_Uptied.png?516190=&format=original" },
+    { name:"T Corp. Class 3 Collection Staff Don Quixote", img:"https://limbuscompany.wiki.gg/images/T_Corp._Class_3_Collection_Staff_Don_Quixote_Full.png?1c470c=&format=original" },
+    { name:"The Manager of La Manchaland Don Quixote",   img:"https://limbuscompany.wiki.gg/images/The_Manager_of_La_Manchaland_Don_Quixote_Full.png?b26e83=&format=original" },
+    { name:"Cinq Assoc. East Section 3 Don Quixote",     img:"https://limbuscompany.wiki.gg/images/Cinq_Assoc._East_Section_3_Don_Quixote_Full_Uptied.png?1b7126=&format=original" },
+    { name:"Lobotomy E.G.O::In the Name of Love and Hate Don Quixote", img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_In_the_Name_of_Love_and_Hate_Don_Quixote_Full_Uptied.png?5b6d24=&format=original" },
+    { name:"Heishou Pack - Wei Branch Don Quixote",      img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Wei_Branch_Don_Quixote_Full.png?5c62c6=&format=original" },
+    { name:"The Index Proxy - Effloresced E.G.O::Procuration Don Quixote", img:"https://limbuscompany.wiki.gg/images/The_Index_Proxy_-_Effloresced_E.G.O_Procuration_Don_Quixote_Full_Uptied.png?9bd19b=&format=original" },
+  ]},
+  { id:"ryoshu", name:"Ryōshū", ids:[
+    { name:"LCB Sinner Ryōshū",                           img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Ry%C5%8Dsh%C5%AB_Full.png?563188=&format=original" },
+    { name:"LCCB Assistant Manager Ryōshū",               img:"https://limbuscompany.wiki.gg/images/LCCB_Assistant_Manager_Ry%C5%8Dsh%C5%AB_Full.png?44149d=&format=original" },
+    { name:"Liu Assoc. South Section 4 Ryōshū",          img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_4_Ry%C5%8Dsh%C5%AB_Full.png?d367f5=&format=original" },
+    { name:"Lobotomy E.G.O::Faint Aroma & Solitude Ryōshū", img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Faint_Aroma_%26_Solitude_Ry%C5%8Dsh%C5%AB_Full.png?e86f49=&format=original" },
+    { name:"Lobotomy E.G.O::Red Eyes & Penitence Ryōshū", img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Red_Eyes_%26_Penitence_Ry%C5%8Dsh%C5%AB_Full.png?9e8ee5=&format=original" },
+    { name:"N Corp. E.G.O::Contempt, Awe Ryōshū",        img:"https://limbuscompany.wiki.gg/images/N_Corp._E.G.O_Contempt%2C_Awe_Ry%C5%8Dsh%C5%AB_Full.png?a15c48=&format=original" },
+    { name:"R.B. Chef de Cuisine Ryōshū",                 img:"https://limbuscompany.wiki.gg/images/R.B._Chef_de_Cuisine_Ry%C5%8Dsh%C5%AB_Full.png?25dfc8=&format=original" },
+    { name:"Seven Assoc. South Section 6 Ryōshū",        img:"https://limbuscompany.wiki.gg/images/Seven_Assoc._South_Section_6_Ry%C5%8Dsh%C5%AB_Full.png?276de0=&format=original" },
+    { name:"W Corp. L3 Cleanup Agent Ryōshū",            img:"https://limbuscompany.wiki.gg/images/W_Corp._L3_Cleanup_Agent_Ry%C5%8Dsh%C5%AB_Full.png?ccd6bb=&format=original" },
+    { name:"Blade of the House of Spiders Ryōshū",       img:"https://limbuscompany.wiki.gg/images/Blade_of_the_House_of_Spiders_Ry%C5%8Dsh%C5%AB_Full.png?10acf0=&format=original" },
+    { name:"District 20 Yurodivy Ryōshū",                img:"https://limbuscompany.wiki.gg/images/District_20_Yurodivy_Ry%C5%8Dsh%C5%AB_Full.png?6d8207=&format=original" },
+    { name:"Drifting Blade of Hongyuan Ryōshū",          img:"https://limbuscompany.wiki.gg/images/Drifting_Blade_of_Hongyuan_Ry%C5%8Dsh%C5%AB_Full.png?e64962=&format=original" },
+    { name:"Edgar Family Chief Butler Ryōshū",            img:"https://limbuscompany.wiki.gg/images/Edgar_Family_Chief_Butler_Ry%C5%8Dsh%C5%AB_Full.png?ed0bab=&format=original" },
+    { name:"Heishou Pack - Mao Branch Ryōshū",           img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Mao_Branch_Ry%C5%8Dsh%C5%AB_Full.png?12cc86=&format=original" },
+    { name:"Kurokumo Clan Wakashu Ryōshū",               img:"https://limbuscompany.wiki.gg/images/Kurokumo_Clan_Wakashu_Ry%C5%8Dsh%C5%AB_Full.png?3d4fc7=&format=original" },
+  ]},
+  { id:"meursault", name:"Meursault", ids:[
+    { name:"LCB Sinner Meursault",                        img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Meursault_Full.png?b2b031=&format=original" },
+    { name:"Liu Assoc. South Section 6 Meursault",       img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_6_Meursault_Full_Uptied.png?17930d=&format=original" },
+    { name:"Rosespanner Workshop Fixer Meursault",        img:"https://limbuscompany.wiki.gg/images/Rosespanner_Workshop_Fixer_Meursault_Full.png?450a65=&format=original" },
+    { name:"The Middle Little Brother Meursault",         img:"https://limbuscompany.wiki.gg/images/The_Middle_Little_Brother_Meursault_Full_Uptied.png?875579=&format=original" },
+    { name:"Dead Rabbits Boss Meursault",                 img:"https://limbuscompany.wiki.gg/images/Dead_Rabbits_Boss_Meursault_Full_Uptied.png?f4ba4d=&format=original" },
+    { name:"W Corp. L2 Cleanup Agent Meursault",         img:"https://limbuscompany.wiki.gg/images/W_Corp._L2_Cleanup_Agent_Meursault_Full.png?3730c0=&format=original" },
+    { name:"N Corp. Großhammer Meursault",               img:"https://limbuscompany.wiki.gg/images/N_Corp._Gro%C3%9Fhammer_Meursault_Full_Uptied.png?444901=&format=original" },
+    { name:"R Corp. 4th Pack Rhino Meursault",           img:"https://limbuscompany.wiki.gg/images/R_Corp._4th_Pack_Rhino_Meursault_Full_Uptied.png?74eb07=&format=original" },
+    { name:"Blade Lineage Mentor Meursault",             img:"https://limbuscompany.wiki.gg/images/Blade_Lineage_Mentor_Meursault_Full_Uptied.png?3d8478=&format=original" },
+    { name:"Dieci Assoc. South Section 4 Director Meursault", img:"https://limbuscompany.wiki.gg/images/Dieci_Assoc._South_Section_4_Director_Meursault_Full_Uptied.png?81073e=&format=original" },
+    { name:"Cinq Assoc. West Section 3 Meursault",       img:"https://limbuscompany.wiki.gg/images/Cinq_Assoc._West_Section_3_Meursault_Full_Uptied.png?11c4f4=&format=original" },
+    { name:"The Thumb East Capo IIII Meursault",         img:"https://limbuscompany.wiki.gg/images/The_Thumb_East_Capo_IIII_Meursault_Full.png?6f0776=&format=original" },
+    { name:"The Prince of La Manchaland Meursault",      img:"https://limbuscompany.wiki.gg/images/The_Prince_of_La_Manchaland_Meursault_Full_Uptied.png?e79926=&format=original" },
+    { name:"Lobotomy E.G.O::Hornet 【Alteration】 Meursault", img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Hornet_Alteration_Meursault_Full.png?cae82e=&format=original" },
+    { name:"The Ring Fauvist Student Meursault",         img:"https://limbuscompany.wiki.gg/images/The_Ring_Fauvist_Student_Meursault_Full_Uptied.png?1a2d21=&format=original" },
+  ]},
+  { id:"hong-lu", name:"Hong Lu", ids:[
+    { name:"LCB Sinner Hong Lu",                         img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Hong_Lu_Full.png?6fc078=&format=original" },
+    { name:"Kurokumo Clan Wakashu Hong Lu",              img:"https://limbuscompany.wiki.gg/images/Kurokumo_Clan_Wakashu_Hong_Lu_Full.png?8556f6=&format=original" },
+    { name:"Liu Assoc. South Section 5 Hong Lu",        img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_5_Hong_Lu_Full.png?49c902=&format=original" },
+    { name:"W Corp. L2 Cleanup Agent Hong Lu",          img:"https://limbuscompany.wiki.gg/images/W_Corp._L2_Cleanup_Agent_Hong_Lu_Full.png?791a12=&format=original" },
+    { name:"Hook Office Fixer Hong Lu",                  img:"https://limbuscompany.wiki.gg/images/Hook_Office_Fixer_Hong_Lu_Full.png?166846=&format=original" },
+    { name:"Fanghunt Office Fixer Hong Lu",              img:"https://limbuscompany.wiki.gg/images/Fanghunt_Office_Fixer_Hong_Lu_Full.png?d98ae9=&format=original" },
+    { name:"Tingtang Gang Gangleader Hong Lu",           img:"https://limbuscompany.wiki.gg/images/Tingtang_Gang_Gangleader_Hong_Lu_Full.png?f7ac5b=&format=original" },
+    { name:"K Corp. Class 3 Excision Staff Hong Lu",    img:"https://limbuscompany.wiki.gg/images/K_Corp._Class_3_Excision_Staff_Hong_Lu_Full.png?2eda4f=&format=original" },
+    { name:"Dieci Assoc. South Section 4 Hong Lu",      img:"https://limbuscompany.wiki.gg/images/Dieci_Assoc._South_Section_4_Hong_Lu_Full.png?f64eea=&format=original" },
+    { name:"District 20 Yurodivy Hong Lu",               img:"https://limbuscompany.wiki.gg/images/District_20_Yurodivy_Hong_Lu_Full.png?7b50c0=&format=original" },
+    { name:"Full-Stop Office Rep Hong Lu",               img:"https://limbuscompany.wiki.gg/images/Full-Stop_Office_Rep_Hong_Lu_Full.png?a8118f=&format=original" },
+    { name:"R Corp. 4th Pack Reindeer Hong Lu",         img:"https://limbuscompany.wiki.gg/images/R_Corp._4th_Pack_Reindeer_Hong_Lu_Full.png?828bf0=&format=original" },
+    { name:"The Lord of Hongyuan Hong Lu",               img:"https://limbuscompany.wiki.gg/images/The_Lord_of_Hongyuan_Hong_Lu_Full.png?a8c6d2=&format=original" },
+    { name:"The House of Spiders: The Ring Nursefather Hong Lu", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Ring_Nursefather_Hong_Lu_Full.png?4384a9=&format=original" },
+    { name:"S Corp. Ch'unokkun Hong Lu",                img:"https://limbuscompany.wiki.gg/images/S_Corp._Ch%27unokkun_Hong_Lu_Full.png?35b0e6=&format=original" },
+  ]},
+  { id:"heathcliff", name:"Heathcliff", ids:[
+    { name:"LCB Sinner Heathcliff",                      img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Heathcliff_Full.png?905095=&format=original" },
+    { name:"Shi Assoc. South Section 5 Heathcliff",     img:"https://limbuscompany.wiki.gg/images/Shi_Assoc._South_Section_5_Heathcliff_Full.png?a01191=&format=original" },
+    { name:"N Corp. Kleinhammer Heathcliff",             img:"https://limbuscompany.wiki.gg/images/N_Corp._Kleinhammer_Heathcliff_Full.png?f40e0d=&format=original" },
+    { name:"Seven Assoc. South Section 4 Heathcliff",   img:"https://limbuscompany.wiki.gg/images/Seven_Assoc._South_Section_4_Heathcliff_Full.png?353cbf=&format=original" },
+    { name:"MultiCrack Office Fixer Heathcliff",         img:"https://limbuscompany.wiki.gg/images/MultiCrack_Office_Fixer_Heathcliff_Full.png?db12b5=&format=original" },
+    { name:"R Corp. 4th Pack Rabbit Heathcliff",        img:"https://limbuscompany.wiki.gg/images/R_Corp._4th_Pack_Rabbit_Heathcliff_Full.png?45354a=&format=original" },
+    { name:"Lobotomy E.G.O::Sunshower Heathcliff",      img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Sunshower_Heathcliff_Full.png?f22e2e=&format=original" },
+    { name:"The Pequod Harpooneer Heathcliff",           img:"https://limbuscompany.wiki.gg/images/The_Pequod_Harpooneer_Heathcliff_Full.png?12b130=&format=original" },
+    { name:"Öufi Assoc. South Section 3 Heathcliff",   img:"https://limbuscompany.wiki.gg/images/%C3%96ufi_Assoc._South_Section_3_Heathcliff_Full.png?9b7db3=&format=original" },
+    { name:"Wild Hunt Heathcliff",                       img:"https://limbuscompany.wiki.gg/images/Wild_Hunt_Heathcliff_Full.png?a19c0f=&format=original" },
+    { name:"Full-Stop Office Fixer Heathcliff",          img:"https://limbuscompany.wiki.gg/images/Full-Stop_Office_Fixer_Heathcliff_Full.png?89945b=&format=original" },
+    { name:"Kurokumo Clan Wakashu Heathcliff",          img:"https://limbuscompany.wiki.gg/images/Kurokumo_Clan_Wakashu_Heathcliff_Full.png?b74ec9=&format=original" },
+    { name:"W Corp. L4 Cleanup Agent - CCA Heathcliff", img:"https://limbuscompany.wiki.gg/images/W_Corp._L4_Cleanup_Agent_-_CCA_Heathcliff_Full.png?dfaabc=&format=original" },
+    { name:"Heishou Pack - You Branch Adept Heathcliff", img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_You_Branch_Adept_Heathcliff_Full.png?60cf59=&format=original" },
+    { name:"The Middle Big Brother Heathcliff",          img:"https://limbuscompany.wiki.gg/images/The_Middle_Big_Brother_Heathcliff_Full.png?a64627=&format=original" },
+    { name:"The House of Spiders: The Thumb Apprentice Heathcliff", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Thumb_Apprentice_Heathcliff_Full.png?255c96=&format=original" },
+  ]},
+  { id:"ishmael", name:"Ishmael", ids:[
+    { name:"LCB Sinner Ishmael",                         img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Ishmael_Full.png?971b55=&format=original" },
+    { name:"Shi Assoc. South Section 5 Ishmael",        img:"https://limbuscompany.wiki.gg/images/Shi_Assoc._South_Section_5_Ishmael_Full.png?73dfb9=&format=original" },
+    { name:"LCCB Assistant Manager Ishmael",             img:"https://limbuscompany.wiki.gg/images/LCCB_Assistant_Manager_Ishmael_Full.png?ef5551=&format=original" },
+    { name:"Lobotomy E.G.O::Sloshing Ishmael",          img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Sloshing_Ishmael_Full.png?79037e=&format=original" },
+    { name:"Edgar Family Butler Ishmael",                img:"https://limbuscompany.wiki.gg/images/Edgar_Family_Butler_Ishmael_Full.png?c94525=&format=original" },
+    { name:"R Corp. 4th Pack Reindeer Ishmael",         img:"https://limbuscompany.wiki.gg/images/R_Corp._4th_Pack_Reindeer_Ishmael_Full.png?b5481a=&format=original" },
+    { name:"Liu Assoc. South Section 4 Ishmael",        img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_4_Ishmael_Full.png?d161a6=&format=original" },
+    { name:"Molar Boatworks Fixer Ishmael",              img:"https://limbuscompany.wiki.gg/images/Molar_Boatworks_Fixer_Ishmael_Full.png?eeaf8d=&format=original" },
+    { name:"The Pequod Captain Ishmael",                 img:"https://limbuscompany.wiki.gg/images/The_Pequod_Captain_Ishmael_Full.png?5db200=&format=original" },
+    { name:"Zwei Assoc. West Section 3 Ishmael",        img:"https://limbuscompany.wiki.gg/images/Zwei_Assoc._West_Section_3_Ishmael_Full.png?8c264c=&format=original" },
+    { name:"Kurokumo Clan Captain Ishmael",              img:"https://limbuscompany.wiki.gg/images/Kurokumo_Clan_Captain_Ishmael_Full.png?760fc8=&format=original" },
+    { name:"Family Hierarch Candidate Ishmael",          img:"https://limbuscompany.wiki.gg/images/Family_Hierarch_Candidate_Ishmael_Full.png?a50092=&format=original" },
+    { name:"Jeong's Office Rep Ishmael",                 img:"https://limbuscompany.wiki.gg/images/Jeong%27s_Office_Rep_Ishmael_Full.png?45c8a5=&format=original" },
+    { name:"The House of Spiders: The Middle Apprentice Ishmael", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Middle_Apprentice_Ishmael_Full.png?f70ca7=&format=original" },
+    { name:"LCD OSIR Team Ishmael",                      img:"https://limbuscompany.wiki.gg/images/LCD_OSIR_Team_Ishmael_Full.png?6cb711=&format=original" },
+  ]},
+  { id:"rodion", name:"Rodion", ids:[
+    { name:"LCB Sinner Rodion",                          img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Rodion_Full.png?494d06=&format=original" },
+    { name:"LCCB Assistant Manager Rodion",              img:"https://limbuscompany.wiki.gg/images/LCCB_Assistant_Manager_Rodion_Full.png?f84fd2=&format=original" },
+    { name:"N Corp. Mittelhammer Rodion",                img:"https://limbuscompany.wiki.gg/images/N_Corp._Mittelhammer_Rodion_Full.png?108751=&format=original" },
+    { name:"Zwei Assoc. South Section 5 Rodion",        img:"https://limbuscompany.wiki.gg/images/Zwei_Assoc._South_Section_5_Rodion_Full.png?86f166=&format=original" },
+    { name:"T Corp. Class 2 Collection Staff Rodion",   img:"https://limbuscompany.wiki.gg/images/T_Corp._Class_2_Collection_Staff_Rodion_Full.png?6d0957=&format=original" },
+    { name:"Kurokumo Clan Wakashu Rodion",               img:"https://limbuscompany.wiki.gg/images/Kurokumo_Clan_Wakashu_Rodion_Full.png?e9b5d0=&format=original" },
+    { name:"Rosespanner Workshop Rep Rodion",            img:"https://limbuscompany.wiki.gg/images/Rosespanner_Workshop_Rep_Rodion_Full.png?5ca916=&format=original" },
+    { name:"Dieci Assoc. South Section 4 Rodion",       img:"https://limbuscompany.wiki.gg/images/Dieci_Assoc._South_Section_4_Rodion_Full.png?70be27=&format=original" },
+    { name:"Liu Assoc. South Section 4 Director Rodion", img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_4_Director_Rodion_Full.png?6ebf92=&format=original" },
+    { name:"Devyat' Assoc. North Section 3 Rodion",     img:"https://limbuscompany.wiki.gg/images/Devyat%27_Assoc._North_Section_3_Rodion_Full.png?4af8dc=&format=original" },
+    { name:"The Princess of La Manchaland Rodion",       img:"https://limbuscompany.wiki.gg/images/The_Princess_of_La_Manchaland_Rodion_Full.png?643fe0=&format=original" },
+    { name:"Heishou Pack - Si Branch Rodion",           img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Si_Branch_Rodion_Full.png?af678d=&format=original" },
+    { name:"Lobotomy E.G.O::The Sword Sharpened with Tears Rodion", img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_The_Sword_Sharpened_with_Tears_Rodion_Full.png?bb443b=&format=original" },
+    { name:"R Corp. 4th Pack Reindeer Rodion",          img:"https://limbuscompany.wiki.gg/images/R_Corp._4th_Pack_Reindeer_Rodion_Full.png?974aa2=&format=original" },
+    { name:"The Ring Fauvist Docent Rodion",             img:"https://limbuscompany.wiki.gg/images/The_Ring_Fauvist_Docent_Rodion_Full.png?fb0aa2=&format=original" },
+    { name:"The House of Spiders: The Thumb Nursefather Rodion", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Thumb_Nursefather_Rodion_Full.png?19d217=&format=original" },
+  ]},
+  { id:"sinclair", name:"Sinclair", ids:[
+    { name:"LCB Sinner Sinclair",                        img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Sinclair_Full.png?8f58d1=&format=original" },
+    { name:"Zwei Assoc. South Section 6 Sinclair",      img:"https://limbuscompany.wiki.gg/images/Zwei_Assoc._South_Section_6_Sinclair_Full.png?1c4ef2=&format=original" },
+    { name:"Los Mariachis Jefe Sinclair",                img:"https://limbuscompany.wiki.gg/images/Los_Mariachis_Jefe_Sinclair_Full_Uptied.png?f1ef79=&format=original" },
+    { name:"Lobotomy E.G.O::Red Sheet Sinclair",         img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Red_Sheet_Sinclair_Full.png?df26e0=&format=original" },
+    { name:"Molar Boatworks Fixer Sinclair",             img:"https://limbuscompany.wiki.gg/images/Molar_Boatworks_Fixer_Sinclair_Full.png?d4e4fc=&format=original" },
+    { name:"Zwei Assoc. West Section 3 Sinclair",       img:"https://limbuscompany.wiki.gg/images/Zwei_Assoc._West_Section_3_Sinclair_Full_Uptied.png?4e28f0=&format=original" },
+    { name:"Blade Lineage Salsu Sinclair",               img:"https://limbuscompany.wiki.gg/images/Blade_Lineage_Salsu_Sinclair_Full_Uptied.png?66f963=&format=original" },
+    { name:"The One Who Shall Grip Sinclair",            img:"https://limbuscompany.wiki.gg/images/The_One_Who_Shall_Grip_Sinclair_Full.png?ca9cce=&format=original" },
+    { name:"Cinq Assoc. South Section 4 Director Sinclair", img:"https://limbuscompany.wiki.gg/images/Cinq_Assoc._South_Section_4_Director_Sinclair_Full_Uptied.png?ea159e=&format=original" },
+    { name:"Dawn Office Fixer Sinclair",                 img:"https://limbuscompany.wiki.gg/images/Dawn_Office_Fixer_Sinclair_Full.png?4a318d=&format=original" },
+    { name:"Devyat' Assoc. North Section 3 Sinclair",   img:"https://limbuscompany.wiki.gg/images/Devyat%27_Assoc._North_Section_3_Sinclair_Full_Uptied.png?3840b7=&format=original" },
+    { name:"The Middle Little Brother Sinclair",         img:"https://limbuscompany.wiki.gg/images/The_Middle_Little_Brother_Sinclair_Full.png?bd4b1c=&format=original" },
+    { name:"The Thumb East Soldato II Sinclair",         img:"https://limbuscompany.wiki.gg/images/The_Thumb_East_Soldato_II_Sinclair_Full_Uptied.png?eb78bc=&format=original" },
+    { name:"Heishou Pack - You Branch Sinclair",         img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_You_Branch_Sinclair_Full_Uptied.png?2c558a=&format=original" },
+    { name:"The House of Spiders: The Pinky Apprentice Sinclair", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Pinky_Apprentice_Sinclair_Full_Uptied.png?1a01ce=&format=original" },
+  ]},
+  { id:"outis", name:"Outis", ids:[
+    { name:"LCB Sinner Outis",                           img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Outis_Full.png?ee0576=&format=original" },
+    { name:"Blade Lineage Salsu Outis",                  img:"https://limbuscompany.wiki.gg/images/Blade_Lineage_Salsu_Outis_Full_Uptied.png?e168e0=&format=original" },
+    { name:"G Corp. Head Manager Outis",                 img:"https://limbuscompany.wiki.gg/images/G_Corp._Head_Manager_Outis_Full_Uptied.png?6d3bf3=&format=original" },
+    { name:"Cinq Assoc. South Section 4 Outis",         img:"https://limbuscompany.wiki.gg/images/Cinq_Assoc._South_Section_4_Outis_Full_Uptied.png?1c00a0=&format=original" },
+    { name:"The Ring Pointillist Student Outis",         img:"https://limbuscompany.wiki.gg/images/The_Ring_Pointillist_Student_Outis_Full.png?248f99=&format=original" },
+    { name:"Seven Assoc. South Section 6 Director Outis", img:"https://limbuscompany.wiki.gg/images/Seven_Assoc._South_Section_6_Director_Outis_Full_Uptied.png?94753d=&format=original" },
+    { name:"Molar Office Fixer Outis",                   img:"https://limbuscompany.wiki.gg/images/Molar_Office_Fixer_Outis_Full.png?d8ca8f=&format=original" },
+    { name:"Lobotomy E.G.O::Magic Bullet Outis",        img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Magic_Bullet_Outis_Full_Uptied.png?80dd4a=&format=original" },
+    { name:"Wuthering Heights Chief Butler Outis",       img:"https://limbuscompany.wiki.gg/images/Wuthering_Heights_Chief_Butler_Outis_Full_Uptied.png?395c45=&format=original" },
+    { name:"W Corp. L3 Cleanup Captain Outis",          img:"https://limbuscompany.wiki.gg/images/W_Corp._L3_Cleanup_Captain_Outis_Full_Uptied.png?62a8bf=&format=original" },
+    { name:"The Barber of La Manchaland Outis",          img:"https://limbuscompany.wiki.gg/images/The_Barber_of_La_Manchaland_Outis_Full_Uptied.png?bf118d=&format=original" },
+    { name:"Heishou Pack - Mao Branch Outis",           img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Mao_Branch_Outis_Full.png?af43a1=&format=original" },
+    { name:"T Corp. Class 3 VDCU Staff Outis",          img:"https://limbuscompany.wiki.gg/images/T_Corp._Class_3_VDCU_Staff_Outis_Full_Uptied.png?998e4c=&format=original" },
+    { name:"LCA Udjat Vanguard Team 3 Leader Outis",    img:"https://limbuscompany.wiki.gg/images/LCA_Udjat_Vanguard_Team_3_Leader_Outis_Full_Uptied.png?ef715e=&format=original" },
+    { name:"The House of Spiders: The Middle Nursefather Outis", img:"https://limbuscompany.wiki.gg/images/The_House_of_Spiders_The_Middle_Nursefather_Outis_Full.png?542331=&format=original" },
+  ]},
+  { id:"gregor", name:"Gregor", ids:[
+    { name:"LCB Sinner Gregor",                          img:"https://limbuscompany.wiki.gg/images/LCB_Sinner_Gregor_Full.png?3d05c4=&format=original" },
+    { name:"R.B. Sous-chef Gregor",                      img:"https://limbuscompany.wiki.gg/images/R.B._Sous-chef_Gregor_Full_Uptied.png?8e4224=&format=original" },
+    { name:"Liu Assoc. South Section 6 Gregor",         img:"https://limbuscompany.wiki.gg/images/Liu_Assoc._South_Section_6_Gregor_Full_Uptied.png?40f24a=&format=original" },
+    { name:"Rosespanner Workshop Fixer Gregor",          img:"https://limbuscompany.wiki.gg/images/Rosespanner_Workshop_Fixer_Gregor_Full_Uptied.png?151f06=&format=original" },
+    { name:"Kurokumo Clan Captain Gregor",               img:"https://limbuscompany.wiki.gg/images/Kurokumo_Clan_Captain_Gregor_Full_Uptied.png?b35c48=&format=original" },
+    { name:"G Corp. Manager Corporal Gregor",            img:"https://limbuscompany.wiki.gg/images/G_Corp._Manager_Corporal_Gregor_Full.png?98dd51=&format=original" },
+    { name:"Zwei Assoc. South Section 4 Gregor",        img:"https://limbuscompany.wiki.gg/images/Zwei_Assoc._South_Section_4_Gregor_Full_Uptied.png?d73072=&format=original" },
+    { name:"Twinhook Pirates First Mate Gregor",         img:"https://limbuscompany.wiki.gg/images/Twinhook_Pirates_First_Mate_Gregor_Full_Uptied.png?400cfa=&format=original" },
+    { name:"Edgar Family Heir Gregor",                   img:"https://limbuscompany.wiki.gg/images/Edgar_Family_Heir_Gregor_Full_Uptied.png?fdbc92=&format=original" },
+    { name:"The Priest of La Manchaland Gregor",         img:"https://limbuscompany.wiki.gg/images/The_Priest_of_La_Manchaland_Gregor_Full.png?bf9725=&format=original" },
+    { name:"Firefist Office Survivor Gregor",            img:"https://limbuscompany.wiki.gg/images/Firefist_Office_Survivor_Gregor_Full_Uptied.png?ba58d8=&format=original" },
+    { name:"Heishou Pack - Si Branch Gregor",           img:"https://limbuscompany.wiki.gg/images/Heishou_Pack_-_Si_Branch_Gregor_Full_Uptied.png?d7d0d1=&format=original" },
+    { name:"Night Awls Capitano Gregor",                 img:"https://limbuscompany.wiki.gg/images/Night_Awls_Capitano_Gregor_Full.png?7e7e52=&format=original" },
+    { name:"Lobotomy E.G.O::Lamp Gregor",               img:"https://limbuscompany.wiki.gg/images/Lobotomy_E.G.O_Lamp_Gregor_Full.png?e1b3fa=&format=original" },
+    { name:"LCE E.G.O::AEDD Gregor",                    img:"https://limbuscompany.wiki.gg/images/LCE_E.G.O_AEDD_Gregor_Full_Uptied.png?f91290=&format=original" },
+  ]},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let excluded = new Set();   // "sinnerId::identityName"
+let spinning  = false;
+
+// Build flat pool of all identities
+function getPool() {
+  const pool = [];
+  for (const s of SINNERS) {
+    for (const id of s.ids) {
+      const key = s.id + '::' + id.name;
+      if (!excluded.has(key)) {
+        pool.push({ sinner: s, identity: id, key });
+      }
+    }
+  }
+  return pool;
+}
+
+// Pick one random item from array
+function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ============================================================
+// SLOT DOM ELEMENTS
+// ============================================================
+const NUM_SLOTS = 3;
+let slotEls = []; // { sinnerEl, cardOuter, cardWrap, cardImg, identityEl }
+
+function buildSlots() {
+  const wrap = document.getElementById('slotsWrap');
+  wrap.innerHTML = '';
+  slotEls = [];
+  for (let i = 0; i < NUM_SLOTS; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+
+    const sinnerEl = document.createElement('div');
+    sinnerEl.className = 'slot-sinner hidden';
+    sinnerEl.textContent = '?';
+
+    // card-outer: reference for frame positioning, no overflow clip
+    const cardOuter = document.createElement('div');
+    cardOuter.className = 'card-outer';
+
+    const cardWrap = document.createElement('div');
+    cardWrap.className = 'card-wrap';
+
+    // Placeholder
+    const ph = document.createElement('div');
+    ph.className = 'card-placeholder';
+    ph.innerHTML = '<span class="mark">?</span>';
+
+    // Image
+    const cardImg = document.createElement('img');
+    cardImg.className = 'card-img';
+    cardImg.alt = '';
+
+    // Spin overlay
+    const overlay = document.createElement('div');
+    overlay.className = 'card-spin-overlay';
+
+    cardWrap.appendChild(ph);
+    cardWrap.appendChild(cardImg);
+    cardWrap.appendChild(overlay);
+
+    // Frame is a sibling of card-wrap inside card-outer,
+    // so it extends OUTSIDE the photo without being clipped by overflow:hidden
+    const frame = document.createElement('img');
+    frame.className = 'card-frame';
+    frame.src = FRAME;
+    frame.alt = '';
+
+    cardOuter.appendChild(cardWrap);
+    cardOuter.appendChild(frame);
+
+    const identityEl = document.createElement('div');
+    identityEl.className = 'slot-identity hidden';
+
+    slot.appendChild(sinnerEl);
+    slot.appendChild(cardOuter);
+    slot.appendChild(identityEl);
+    wrap.appendChild(slot);
+
+    slotEls.push({ sinnerEl, cardOuter, cardWrap, cardImg, identityEl });
+  }
+}
+
+// ============================================================
+// SPIN
+// ============================================================
+let cycleTimers = [];
+
+// Convert Full-art URL to Portrait card URL
+// e.g. ...LCB_Sinner_Yi_Sang_Full.png?hash=&format=original → ...LCB_Sinner_Yi_Sang_Profile.png
+function toProfile(url) {
+  return url.replace(/_Full(?:_Uptied)?\.png\?[^=]+=&format=original$/, '_Profile.png');
+}
+
+function doSpin() {
+  if (spinning) return;
+  const pool = getPool();
+  if (pool.length < 1) { showNotif('Недостаточно доступных Identity!'); return; }
+
+  spinning = true;
+  document.getElementById('btnSpin').disabled = true;
+
+  // Clear previous cycles
+  cycleTimers.forEach(clearInterval);
+  cycleTimers = [];
+
+  // Pick results — 3 unique sinners if possible
+  const results = pickResults(pool);
+
+  // Pre-load result images (using Portrait card versions)
+  results.forEach(r => { const img = new Image(); img.src = toProfile(r.identity.img); });
+
+  // Reset slots visually
+  slotEls.forEach(s => {
+    s.sinnerEl.textContent = '?';
+    s.sinnerEl.classList.add('hidden');
+    s.identityEl.classList.add('hidden');
+    s.cardOuter.classList.remove('revealed');
+    s.cardWrap.classList.remove('has-img');
+    s.cardImg.classList.remove('visible', 'reveal-anim');
+    s.cardImg.src = '';
+  });
+
+  // Start cycling
+  slotEls.forEach((s, i) => {
+    s.cardWrap.classList.add('spinning');
+    const timer = setInterval(() => {
+      const r = rnd(pool);
+      s.cardImg.src = toProfile(r.identity.img);
+    }, 90);
+    cycleTimers.push(timer);
+  });
+
+  // Stop slots one by one
+  const delays = [2000, 3400, 4800];
+  delays.forEach((delay, i) => {
+    setTimeout(() => {
+      clearInterval(cycleTimers[i]);
+      revealSlot(slotEls[i], results[i]);
+      if (i === NUM_SLOTS - 1) {
+        spinning = false;
+        document.getElementById('btnSpin').disabled = false;
+      }
+    }, delay);
+  });
+}
+
+function pickResults(pool) {
+  // Prefer different sinners
+  const sinnerIds = [...new Set(pool.map(p => p.sinner.id))];
+  const results = [];
+  const usedSinners = new Set();
+
+  // For each slot pick a random sinner not yet used
+  for (let i = 0; i < NUM_SLOTS; i++) {
+    const available = sinnerIds.filter(id => !usedSinners.has(id));
+    let chosen;
+    if (available.length === 0) {
+      // All sinners used, allow repeat
+      const pick = rnd(pool);
+      chosen = pick;
+    } else {
+      const sinnerId = rnd(available);
+      const sinnerPool = pool.filter(p => p.sinner.id === sinnerId);
+      chosen = rnd(sinnerPool);
+    }
+    usedSinners.add(chosen.sinner.id);
+    results.push(chosen);
+  }
+  return results;
+}
+
+function revealSlot(slotEl, result) {
+  slotEl.cardWrap.classList.remove('spinning');
+  slotEl.cardImg.src = toProfile(result.identity.img);
+  slotEl.cardImg.classList.add('visible', 'reveal-anim');
+  slotEl.cardWrap.classList.add('has-img');
+  slotEl.cardOuter.classList.add('revealed');
+
+  // Remove animation class after it plays
+  setTimeout(() => slotEl.cardImg.classList.remove('reveal-anim'), 600);
+
+  // Show names
+  slotEl.sinnerEl.textContent = result.sinner.name;
+  slotEl.sinnerEl.classList.remove('hidden');
+  slotEl.identityEl.textContent = result.identity.name;
+  slotEl.identityEl.classList.remove('hidden');
+}
+
+// ============================================================
+// POOL INFO
+// ============================================================
+function updatePoolInfo() {
+  const total = SINNERS.reduce((s, n) => s + n.ids.length, 0);
+  const avail = getPool().length;
+  const el = document.getElementById('poolInfo');
+  el.textContent = avail < total
+    ? `Доступно Identity: ${avail} из ${total}`
+    : `Identity в пуле: ${total}`;
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function buildModal() {
+  const grid = document.getElementById('modalGrid');
+  grid.innerHTML = '';
+  SINNERS.forEach(sinner => {
+    const block = document.createElement('div');
+    block.className = 'sinner-block';
+
+    const header = document.createElement('div');
+    header.className = 'sinner-block-header';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'sinner-block-name';
+    nameEl.textContent = sinner.name;
+
+    const btnAll = document.createElement('button');
+    btnAll.className = 'btn-unblock-all';
+    btnAll.textContent = '✓ Все';
+    btnAll.onclick = () => { setAllForSinner(sinner, false); };
+
+    const btnNone = document.createElement('button');
+    btnNone.className = 'btn-block-all';
+    btnNone.textContent = '✗ Убрать все';
+    btnNone.onclick = () => { setAllForSinner(sinner, true); };
+
+    header.appendChild(nameEl);
+    header.appendChild(btnAll);
+    header.appendChild(btnNone);
+
+    const list = document.createElement('div');
+    list.className = 'id-list';
+    list.id = 'list-' + sinner.id;
+
+    sinner.ids.forEach(id => {
+      const key = sinner.id + '::' + id.name;
+      const item = document.createElement('div');
+      item.className = 'id-item' + (excluded.has(key) ? ' excluded' : '');
+      item.id = 'item-' + key.replace(/[^a-z0-9]/gi, '_');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !excluded.has(key);
+      cb.id = 'cb-' + key.replace(/[^a-z0-9]/gi, '_');
+      cb.onchange = () => toggleExclude(sinner.id, id.name, !cb.checked, item, cb);
+
+      const label = document.createElement('label');
+      label.htmlFor = cb.id;
+      label.textContent = id.name;
+
+      item.appendChild(cb);
+      item.appendChild(label);
+      item.onclick = (e) => {
+        if (e.target !== cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
+      };
+      list.appendChild(item);
+    });
+
+    block.appendChild(header);
+    block.appendChild(list);
+    grid.appendChild(block);
+  });
+}
+
+function toggleExclude(sinnerId, idName, exclude, itemEl, cbEl) {
+  const key = sinnerId + '::' + idName;
+  if (exclude) {
+    excluded.add(key);
+    itemEl.classList.add('excluded');
+    cbEl.checked = false;
+  } else {
+    excluded.delete(key);
+    itemEl.classList.remove('excluded');
+    cbEl.checked = true;
+  }
+  saveExcluded();
+  updatePoolInfo();
+}
+
+function setAllForSinner(sinner, exclude) {
+  sinner.ids.forEach(id => {
+    const key = sinner.id + '::' + id.name;
+    const safeKey = key.replace(/[^a-z0-9]/gi, '_');
+    const itemEl = document.getElementById('item-' + safeKey);
+    const cbEl = document.getElementById('cb-' + safeKey);
+    if (itemEl && cbEl) toggleExclude(sinner.id, id.name, exclude, itemEl, cbEl);
+  });
+}
+
+function openModal() {
+  buildModal();
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function overlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ============================================================
+// PERSISTENCE
+// ============================================================
+function saveExcluded() {
+  try { localStorage.setItem('lc_excluded', JSON.stringify([...excluded])); } catch(e){}
+}
+
+function loadExcluded() {
+  try {
+    const saved = localStorage.getItem('lc_excluded');
+    if (saved) excluded = new Set(JSON.parse(saved));
+  } catch(e){ excluded = new Set(); }
+}
+
+// ============================================================
+// NOTIFICATION
+// ============================================================
+let notifTimer = null;
+function showNotif(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadExcluded();
+buildSlots();
+updatePoolInfo();
+</script>
+</body>
+</html>
